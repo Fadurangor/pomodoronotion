@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Pomodoro + Tareas</title>
+
+<style>
+:root {
+  --bg: #0f0f0f;
+  --card: #1c1c1c;
+  --accent: #ff5555;
+  --text: #ffffff;
+  --muted: #888;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.widget {
+  width: 300px;
+  background: var(--card);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+
+h1 {
+  font-size: 18px;
+  text-align: center;
+}
+
+.time {
+  font-size: 40px;
+  text-align: center;
+  margin: 10px 0;
+}
+
+.controls button {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  background: var(--accent);
+  color: white;
+}
+
+.controls button.secondary {
+  background: #333;
+}
+
+.modes button {
+  width: 32%;
+  margin: 5px 1%;
+  padding: 6px;
+  border-radius: 8px;
+  border: none;
+  background: #333;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tasks {
+  margin-top: 15px;
+}
+
+.tasks input {
+  width: 100%;
+  padding: 6px;
+  border-radius: 8px;
+  border: none;
+  margin-bottom: 6px;
+}
+
+.task {
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0;
+  cursor: pointer;
+}
+
+.task.active {
+  color: var(--accent);
+}
+</style>
+</head>
+
+<body>
+
+<div class="widget">
+  <h1 id="focusTitle">🍅 Enfoque</h1>
+
+  <div class="time" id="time">25:00</div>
+
+  <div class="modes">
+    <button onclick="setMode('work')">Trabajo</button>
+    <button onclick="setMode('short')">Descanso</button>
+    <button onclick="setMode('long')">Largo</button>
+  </div>
+
+  <div class="controls">
+    <button onclick="start()">Iniciar</button>
+    <button class="secondary" onclick="reset()">Reset</button>
+  </div>
+
+  <div class="tasks">
+    <input placeholder="Nueva tarea…" onkeydown="addTask(event)">
+    <div id="taskList"></div>
+  </div>
+</div>
+
+<script>
+let modes = {
+  work: 25 * 60,
+  short: 5 * 60,
+  long: 15 * 60
+};
+
+let duration = modes.work;
+let timer;
+let running = false;
+let activeTask = null;
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+function updateTime() {
+  let m = Math.floor(duration / 60);
+  let s = duration % 60;
+  time.textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+
+function start() {
+  if (running) return;
+  running = true;
+  timer = setInterval(() => {
+    if (duration <= 0) {
+      clearInterval(timer);
+      running = false;
+      if (activeTask) activeTask.pomos++;
+      save();
+      renderTasks();
+      alert("🍅 Pomodoro terminado");
+      return;
+    }
+    duration--;
+    updateTime();
+  }, 1000);
+}
+
+function reset() {
+  clearInterval(timer);
+  running = false;
+  duration = modes.work;
+  updateTime();
+}
+
+function setMode(mode) {
+  reset();
+  duration = modes[mode];
+  updateTime();
+}
+
+function addTask(e) {
+  if (e.key !== "Enter") return;
+  tasks.push({ text: e.target.value, pomos: 0 });
+  e.target.value = "";
+  save();
+  renderTasks();
+}
+
+function renderTasks() {
+  taskList.innerHTML = "";
+  tasks.forEach((t, i) => {
+    let div = document.createElement("div");
+    div.className = "task" + (activeTask === t ? " active" : "");
+    div.innerHTML = `${t.text} 🍅${t.pomos}`;
+    div.onclick = () => activeTask = t;
+    taskList.appendChild(div);
+  });
+}
+
+function save() {
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+updateTime();
+renderTasks();
+</script>
+
+</body>
+</html>
